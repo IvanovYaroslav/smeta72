@@ -68,7 +68,30 @@ function textModal(title,text){
  el('msg').value=text;el('take').onclick=async()=>{try{await navigator.clipboard.writeText(el('msg').value);el('take').textContent='Скопировано'}catch{el('msg').select();el('take').textContent='Нажмите Ctrl+C'}}
 }
 el('copy').onclick=async()=>{try{await navigator.clipboard.writeText(report);el('status').textContent='Смета скопирована.'}catch{textModal('Смета',report)}}
-el('ask').onclick=()=>textModal('Запрос подрядчику','Здравствуйте! Планирую ремонт квартиры в Тюмени. Прошу рассчитать работы и материалы отдельно, указать сроки и условия замера. Что из перечисленного не входит в вашу цену?\n\n'+report)
+el('ask').onclick=()=>{
+ modal('Смета в Telegram',`
+ <p>Проверьте расчёт. Не указывайте адрес, телефон или документы.</p>
+ <textarea id="msg" aria-label="Текст для бота"></textarea>
+ <div id="limit" role="status"></div>
+ <button class="cta" id="take">1. Скопировать текст</button>
+ <a href="https://t.me/Smeta72CalcBot" target="_blank" rel="noopener noreferrer" id="telegram">2. Открыть @Smeta72CalcBot ↗</a>
+ <p>Нажмите «Старт», если бот ещё не запущен. Вставьте текст в чат и отправьте его боту.</p>
+ <small>Черновик действует 15 минут. Команда <b>/send</b> передаст текст и ваше публичное имя Telegram владельцу проекта для ответа. Нужен @username. Для отмены отправьте <b>/cancel</b>.</small>`)
+ const msg=el('msg'),take=el('take'),limit=el('limit')
+ msg.value='Здравствуйте! Хочу уточнить стоимость ремонта в Тюмени. Какие работы и материалы входят в расчёт?\n\n'+report
+ const check=()=>{
+  const text=msg.value.trim()
+  take.disabled=text.length<10||text.length>3000||text.startsWith('/')
+  limit.textContent=take.disabled?'Нужен текст от 10 до 3 000 символов, без команды в начале.':text.length+' из 3 000 символов'
+  limit.style.color=take.disabled?'#ae223a':'#54697b'
+  take.textContent='1. Скопировать текст'
+ }
+ msg.oninput=check;check()
+ take.onclick=async()=>{
+  try{await navigator.clipboard.writeText(msg.value.trim());take.textContent='Текст скопирован ✓'}
+  catch{msg.focus();msg.select();limit.textContent='Скопируйте выделенный текст через меню устройства или Ctrl+C.'}
+ }
+}
 function draw(){
  el('count').textContent=saved.length
  el('saved').innerHTML=saved.map((v,i)=>'<div class="box">'+row(esc(v.name),v.total)+'<small>'+esc(v.summary)+'</small><div><button onclick="restore('+i+')">Открыть</button><button onclick="discard('+i+')">Удалить</button></div></div>').join('')
